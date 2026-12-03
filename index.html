@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sayed Hasan — Creative Developer &amp; Web Designer</title>
+    <meta
+      name="description"
+      content="Sayed Hasan is a creative developer & web designer crafting cinematic, interactive web experiences with React, Three.js and GSAP."
+    />
+    <meta name="author" content="Sayed Hasan" />
+    <meta name="theme-color" content="#05070b" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sayed Hasan — Creative Developer & Web Designer" />
+    <meta
+      property="og:description"
+      content="Cinematic, interactive web experiences engineered with React, Three.js and GSAP."
+    />
+    <meta property="og:image" content="/images/sh-logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sayed Hasan — Creative Developer" />
+    <meta name="twitter:description" content="Cinematic, interactive web experiences engineered with React, Three.js and GSAP." />
+
+    <link rel="icon" type="image/png" href="/images/sh-logo.png" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Theme bootstrap (prevents flash of wrong theme) -->
+    <script>
+      (function () {
+        try {
+          var m = localStorage.getItem("sh-theme") || "dark";
+          if (m === "system")
+            m = window.matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark";
+          document.documentElement.setAttribute("data-theme", m);
+        } catch (e) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

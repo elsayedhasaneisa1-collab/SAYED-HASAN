@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+/* ═══════════════════════════════════════════════════════════════
+   RUNTIME THEME VARIABLES
+   Default values are the DARK palette fallbacks.
+   The real values are injected at runtime from
+   src/config/portfolio.config.ts via src/lib/theme.ts
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --c-bg: #05070b;
+  --c-soft: #0a0f16;
+  --c-surface: #0e1520;
+  --c-line: rgba(140, 170, 220, 0.14);
+  --c-text: #e8eef6;
+  --c-dim: #8794a9;
+  --c-primary: #3d7eff;
+  --c-accent: #2ff59f;
+  --c-gold: #c9a96a;
+  --glow-blue: rgba(61, 126, 255, 0.35);
+  --glow-green: rgba(47, 245, 159, 0.22);
+
+  --t-theme: 450ms;
+
+  --f-display: "Space Grotesk", "Manrope", sans-serif;
+  --f-body: "Manrope", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --fs-hero: clamp(3.2rem, 10vw, 8rem);
+  --fs-section: clamp(2.2rem, 5.5vw, 4.2rem);
+}
+
+/* Map runtime variables to Tailwind v4 utilities */
+@theme inline {
+  --color-canvas: var(--c-bg);
+  --color-soft: var(--c-soft);
+  --color-surface: var(--c-surface);
+  --color-ink: var(--c-text);
+  --color-dim: var(--c-dim);
+  --color-line: var(--c-line);
+  --color-primary: var(--c-primary);
+  --color-accent: var(--c-accent);
+  --color-gold: var(--c-gold);
+
+  --font-display: var(--f-display);
+  --font-body: var(--f-body);
+  --font-mono: var(--f-mono);
+}
+
+/* ── Base ─────────────────────────────────────────────────────── */
+html {
+  scroll-behavior: auto; /* Lenis handles smoothness */
+}
+
+body {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--t-theme) ease, color var(--t-theme) ease;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--c-primary) 30%, transparent);
+  color: var(--c-text);
+}
+
+/* Smooth theme cross-fade on themed surfaces */
+.themed,
+.themed * {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: var(--t-theme);
+  transition-timing-function: ease;
+}
+
+/* ── Custom cursor state ──────────────────────────────────────── */
+html.sh-cursor,
+html.sh-cursor a,
+html.sh-cursor button,
+html.sh-cursor [data-cursor] {
+  cursor: none;
+}
+
+/* ── Utilities ────────────────────────────────────────────────── */
+.text-stroke {
+  -webkit-text-stroke: 1.5px var(--c-primary);
+  color: transparent;
+}
+@media (max-width: 768px) {
+  .text-stroke {
+    -webkit-text-stroke: 1px var(--c-primary);
+  }
+}
+
+.hairline-t {
+  border-top: 1px solid var(--c-line);
+}
+
+.glow-primary {
+  box-shadow: 0 0 40px -8px var(--glow-blue);
+}
+.glow-accent {
+  box-shadow: 0 0 40px -8px var(--glow-green);
+}
+
+.glass {
+  background: color-mix(in srgb, var(--c-bg) 72%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* ── Keyframes ────────────────────────────────────────────────── */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.animate-marquee {
+  animation: marquee 28s linear infinite;
+}
+.marquee-reverse {
+  animation-direction: reverse;
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+.animate-floaty {
+  animation: floaty 7s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+.animate-pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spin-slow 26s linear infinite;
+}
+.animate-spin-slower {
+  animation: spin-slow 44s linear infinite reverse;
+}
+
+@keyframes scroll-line {
+  0% {
+    transform: translateY(-100%);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+.animate-scroll-line {
+  animation: scroll-line 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 9px;
+}
+::-webkit-scrollbar-track {
+  background: var(--c-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--c-dim) 40%, transparent);
+  border-radius: 99px;
+  border: 2px solid var(--c-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--c-primary) 60%, transparent);
+}
+
+/* ── Reduced motion: kill decorative animation ────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-floaty,
+  .animate-pulse-dot,
+  .animate-spin-slow,
+  .animate-spin-slower,
+  .animate-scroll-line {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
+}
