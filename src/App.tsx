@@ -1,202 +1,118 @@
-/* ═══════════════════════════════════════════════════════════════
-   App — نقطة التجميع:
-   الثيم · المقدمة · Lenis · الخلفية 3D · الأقسام (من الإعدادات)
-═══════════════════════════════════════════════════════════════ */
-import { lazy, Suspense, useEffect, useState } from "react";
-import { MotionConfig } from "framer-motion";
-import type { FC } from "react";
-import { portfolio, type SectionConfig, type SectionId } from "./config/portfolio.config";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { ThemeChoice } from './config/portfolio.config';
+import CustomCursor from './components/CustomCursor';
+import Footer from './components/Footer';
+import Intro from './components/Intro';
+import MotionSystem from './components/MotionSystem';
+import Nav from './components/Nav';
+import { sectionComponents } from './components/sections/SectionRenderer';
 import {
-  applyTheme,
-  applyTypography,
-  initialTheme,
-  persistTheme,
-  type ThemeMode,
-} from "./lib/theme";
-import { animationsEnabled, prefersReducedMotion, threeEnabled } from "./lib/env";
-import { initLenis, startScroll, stopScroll } from "./lib/lenis";
-import Intro, { introSeen, markIntroSeen } from "./components/Intro";
-import Cursor, { shouldShowCursor } from "./components/Cursor";
-import ScrollProgress from "./components/ScrollProgress";
-import Navbar from "./components/Navbar";
-import BrandIcon from "./components/BrandIcon";
-import Hero from "./sections/Hero";
-import About from "./sections/About";
-import Projects from "./sections/Projects";
-import Skills from "./sections/Skills";
-import Experience from "./sections/Experience";
-import Services from "./sections/Services";
-import Contact from "./sections/Contact";
-import Footer from "./sections/Footer";
+  applyThemeVariables,
+  cfg,
+  getPerformanceProfile,
+  getSystemMode,
+  getVisibleSections,
+  readStoredMode,
+  resolveMode,
+  writeStoredMode,
+} from './lib/portfolio';
+import { RuntimeProvider } from './lib/runtime';
 
-/* كسل تحميل مشهد Three.js (أداء) */
-const Background3D = lazy(() => import("./components/Background3D"));
-
-interface SectionProps {
-  section: SectionConfig;
-  index: number;
-}
-
-const SECTION_COMPONENTS: Partial<Record<SectionId, FC<SectionProps>>> = {
-  about: About,
-  projects: Projects,
-  skills: Skills,
-  experience: Experience,
-  services: Services,
-  contact: Contact,
+const shouldPlayIntro = (): boolean => {
+  if (!cfg.intro.enabled) return false;
+  if (cfg.intro.oncePerSession) {
+    try {
+      return window.sessionStorage.getItem(cfg.intro.storageKey) !== '1';
+    } catch {
+      return true;
+    }
+  }
+  return true;
 };
 
 export default function App() {
-  const [theme, setTheme] = useState<ThemeMode>(() => initialTheme());
-  const [scrolled, setScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState("home");
-  const [introDone, setIntroDone] = useState(
-    () => !portfolio.intro.enabled || introSeen() || prefersReducedMotion()
+  const sections = useMemo(() => getVisibleSections(), []);
+  const profile = useMemo(() => getPerformanceProfile(), []);
+  const [mode, setMode] = useState<ThemeChoice>(
+    () => readStoredMode() ?? (cfg.theme.respectSystemPreference ? 'system' : cfg.theme.defaultMode),
   );
+  const [systemMode, setSystemMode] = useState<'dark' | 'light'>(() => getSystemMode());
+  const [introComplete, setIntroComplete] = useState(() => profile.reducedMotion || !shouldPlayIntro());
 
-  const showIntro =
-    portfolio.intro.enabled && !introSeen() && !prefersReducedMotion();
+  const resolvedMode = mode === 'system' ? systemMode : mode;
 
-  /* ── الثيم ── */
   useEffect(() => {
-    applyTypography();
-    applyTheme(theme);
-    persistTheme(theme);
-  }, [theme]);
+    const query = window.matchMedia('(prefers-color-scheme: light)');
+    const update = () => setSystemMode(getSystemMode());
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
 
-  /* ── التمرير الناعم ── */
   useEffect(() => {
-    if (portfolio.effects.smoothScroll && animationsEnabled()) {
-      initLenis();
+    applyThemeVariables(resolvedMode);
+    writeStoredMode(mode);
+  }, [mode, resolvedMode]);
+
+  useEffect(() => {
+    const structuredData = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: cfg.personal.fullName,
+      jobTitle: cfg.personal.role,
+      description: cfg.seo.description,
+      email: `mailto:${cfg.personal.email}`,
+      url: cfg.seo.siteUrl,
+      image: cfg.assets.profile,
+      sameAs: cfg.personal.socials.filter((social) => social.visible && social.url.startsWith('http')).map((social) => social.url),
+    };
+    let script = document.querySelector<HTMLScriptElement>('#portfolio-structured-data');
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'portfolio-structured-data';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
     }
-  }, []);
-
-  /* ── قفل التمرير أثناء المقدمة ── */
-  useEffect(() => {
-    if (!introDone) {
-      document.body.style.overflow = "hidden";
-      stopScroll();
-    } else {
-      document.body.style.overflow = "";
-      startScroll();
-    }
-  }, [introDone]);
-
-  /* ── حالة التمرير + القسم النشط ── */
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+    script.textContent = JSON.stringify(structuredData);
   }, []);
 
   useEffect(() => {
-    const ids = portfolio.sections.filter((s) => s.enabled).map((s) => s.id);
-    const obs = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActiveSection(e.target.id);
-        }
-      },
-      { rootMargin: "-38% 0px -55% 0px" }
-    );
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) obs.observe(el);
-    });
-    return () => obs.disconnect();
-  }, []);
+    if (!introComplete) return;
+    const timer = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 150);
+    return () => window.clearTimeout(timer);
+  }, [introComplete]);
 
-  const finishIntro = () => {
-    markIntroSeen();
-    setIntroDone(true);
-  };
+  const toggleTheme = useCallback(() => {
+    setMode(resolveMode(mode) === 'dark' ? 'light' : 'dark');
+  }, [mode]);
 
-  const visibleSections = portfolio.sections.filter((s) => s.enabled);
+  const finishIntro = useCallback(() => setIntroComplete(true), []);
+
+  const runtime = useMemo(
+    () => ({ mode, resolvedMode, profile, toggleTheme, introComplete }),
+    [mode, resolvedMode, profile, toggleTheme, introComplete],
+  );
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="themed relative min-h-screen font-body text-ink selection:bg-primary/30">
-        {/* مؤشر الماوس */}
-        {shouldShowCursor() && <IntroCursor />}
+    <RuntimeProvider value={runtime}>
+      <a className="skip-link" href={`#${sections[0]?.id ?? 'home'}`}>{cfg.labels.skipToContent}</a>
+      <div className="site-bg" aria-hidden="true" />
+      <div className="site-grid" aria-hidden="true" />
+      {cfg.effects.animations.dynamicLighting && profile.animationsAllowed && <div className="mouse-light" aria-hidden="true" />}
+      {cfg.effects.animations.grain && <div className="site-noise" aria-hidden="true" />}
 
-        {/* الخلفية 3D (بعد انتهاء المقدمة) */}
-        {introDone && threeEnabled() && (
-          <Suspense fallback={null}>
-            <Background3D theme={theme} />
-          </Suspense>
-        )}
+      <CustomCursor />
+      <MotionSystem />
+      <Nav />
 
-        {/* فينييت سينمائي للوضع الداكن */}
-        {theme === "dark" && (
-          <div
-            className="pointer-events-none fixed inset-0 z-[5]"
-            style={{
-              background:
-                "radial-gradient(ellipse 120% 90% at 50% 12%, transparent 58%, rgba(2,4,8,0.5) 100%)",
-            }}
-            aria-hidden
-          />
-        )}
+      <main id="main" className="relative z-10">
+        {sections.map((section) => {
+          const Component = sectionComponents[section.id];
+          return Component ? <Component key={section.id} /> : null;
+        })}
+      </main>
+      <Footer />
 
-        <ScrollProgress />
-        <Navbar
-          theme={theme}
-          scrolled={scrolled}
-          activeSection={activeSection}
-          onToggleTheme={() =>
-            setTheme((t) => (t === "dark" ? "light" : "dark"))
-          }
-        />
-
-        {/* قضبان جانبية (شاشات كبيرة) */}
-        <aside className="fixed left-7 top-1/2 z-[60] hidden -translate-y-1/2 flex-col items-center gap-5 xl:flex">
-          {portfolio.profile.socials.map((s) => (
-            <a
-              key={s.id}
-              href={s.href}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={s.label}
-              className="text-dim transition-colors hover:text-primary"
-            >
-              <BrandIcon id={s.id} className="h-4 w-4" />
-            </a>
-          ))}
-          <span className="h-14 w-px bg-line" />
-          <span className="animate-pulse-dot h-2 w-2 rounded-full bg-accent" />
-        </aside>
-        <aside className="fixed right-7 top-1/2 z-[60] hidden -translate-y-1/2 xl:block">
-          <span
-            className="font-mono text-[9px] uppercase tracking-[0.5em] text-dim/60"
-            style={{ writingMode: "vertical-rl" }}
-          >
-            {portfolio.profile.fullName} — Portfolio
-          </span>
-        </aside>
-
-        <main className="relative z-[10]">
-          {visibleSections.map((s, i) => {
-            if (s.id === "home") return <Hero key="home" active={introDone} />;
-            const P = SECTION_COMPONENTS[s.id];
-            if (!P) return null;
-            const idx = visibleSections
-              .slice(0, i)
-              .filter((x) => x.id !== "home").length;
-            return <P key={s.id} section={s} index={idx} />;
-          })}
-        </main>
-
-        <Footer />
-
-        {/* المقدمة السينمائية */}
-        {showIntro && !introDone && <Intro onDone={finishIntro} />}
-      </div>
-    </MotionConfig>
+      {!introComplete && <Intro onComplete={finishIntro} />}
+    </RuntimeProvider>
   );
-}
-
-/* عازل بسيط لمؤشر الماوس */
-function IntroCursor() {
-  return <Cursor />;
 }

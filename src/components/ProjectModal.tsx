@@ -1,200 +1,145 @@
-/* ═══════════════════════════════════════════════════════════════
-   صفحة المشروع الكاملة — انتقال Morphing دائري (clip-path)،
-   معرض صور مصغر، التقنيات، وروابط الموقع و GitHub
-═══════════════════════════════════════════════════════════════ */
-import { AnimatePresence, motion } from "framer-motion";
-import { ExternalLink, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import { portfolio, type Project } from "../config/portfolio.config";
-import { startScroll, stopScroll } from "../lib/lenis";
-import { cn } from "../utils/cn";
-import BrandIcon from "./BrandIcon";
-import Magnetic from "./Magnetic";
+import { motion } from 'framer-motion';
+import { useEffect, useState, type CSSProperties } from 'react';
+import type { Project } from '../config/portfolio.config';
+import { Icon } from '../lib/icons';
+import { cfg, motionTime } from '../lib/portfolio';
+import { useRuntime } from '../lib/runtime';
 
-interface ProjectModalProps {
-  project: Project | null;
-  onClose: () => void;
-}
-
-export default function ProjectModal({ project, onClose }: ProjectModalProps) {
-  const [imgIdx, setImgIdx] = useState(0);
+export default function ProjectModal({ project, onClose }: { project: Project; onClose: () => void }) {
+  const { profile } = useRuntime();
+  const [activeImage, setActiveImage] = useState(project.image);
+  const duration = motionTime(cfg.effects.transitions.duration, profile);
+  const labels = cfg.projects;
 
   useEffect(() => {
-    setImgIdx(0);
-  }, [project]);
-
-  /* ESC للإغلاق */
-  useEffect(() => {
-    if (!project) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    setActiveImage(project.image);
+    document.body.classList.add('modal-open');
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.classList.remove('modal-open');
+      window.removeEventListener('keydown', onKey);
+    };
   }, [project, onClose]);
 
-  /* قفل التمرير */
-  useEffect(() => {
-    if (project) {
-      stopScroll();
-      document.body.style.overflow = "hidden";
-    } else {
-      startScroll();
-      document.body.style.overflow = "";
-    }
-    return () => {
-      startScroll();
-      document.body.style.overflow = "";
-    };
-  }, [project]);
-
   return (
-    <AnimatePresence>
-      {project && (
-        <motion.div
-          key="project-modal"
-          className="fixed inset-0 z-[150]"
-          initial={{ clipPath: "circle(0px at 50% 50%)" }}
-          animate={{ clipPath: "circle(150% at 50% 50%)" }}
-          exit={{ clipPath: "circle(0px at 50% 50%)" }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {/* خلفية */}
-          <div
-            className="absolute inset-0 backdrop-blur-md"
-            style={{ background: "rgba(2,4,8,0.82)" }}
-            onClick={onClose}
-          />
-
-          {/* زر الإغلاق */}
+    <div className="fixed inset-0 z-[160] overflow-y-auto" role="dialog" aria-modal="true" aria-label={project.name}>
+      <motion.div
+        className="fixed inset-0 bg-[color-mix(in_srgb,var(--bg-deep)_88%,black)] backdrop-blur-xl"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: duration * 0.6 }}
+        onClick={onClose}
+      />
+      <motion.div
+        className="shell relative z-10 mx-auto my-8 max-w-5xl overflow-hidden rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] md:my-14"
+        style={{ '--project-accent': project.accent } as CSSProperties}
+        initial={{ opacity: 0, y: 46, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 30, scale: 0.97 }}
+        transition={{ duration, ease: [0.16, 1, 0.3, 1] }}
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4 md:px-8">
+          <div className="flex items-center gap-3 font-mono text-[0.62rem] uppercase tracking-[0.18em] text-[var(--text-faint)]">
+            <span className="h-2 w-2 rounded-full" style={{ background: project.accent }} />
+            {project.category} / {project.year}
+          </div>
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Close project"
-            className="absolute right-5 top-5 z-20 grid h-11 w-11 place-items-center rounded-full border border-line bg-soft text-dim transition-colors hover:border-primary/60 hover:text-ink"
+            className="flex items-center gap-2 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+            aria-label={labels.closeLabel}
           >
-            <X className="h-4.5 w-4.5" />
+            {labels.closeLabel}
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-[var(--border)]">
+              <Icon name="X" size={14} />
+            </span>
           </button>
+        </div>
 
-          {/* المحتوى */}
-          <div className="absolute inset-0 overflow-y-auto px-4 py-8 md:px-10 md:py-12">
-            <motion.div
-              initial={{ y: 30, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 20, opacity: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
-              className="mx-auto max-w-5xl overflow-hidden rounded-lg border border-line bg-soft"
-            >
-              <div className="grid md:grid-cols-2">
-                {/* الوسائط */}
-                <div className="relative bg-canvas">
-                  <AnimatePresence mode="wait">
-                    <motion.img
-                      key={imgIdx}
-                      src={project.gallery[imgIdx] ?? project.image}
-                      alt={project.name}
-                      initial={{ opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="aspect-[4/3] h-full w-full object-cover md:aspect-auto md:min-h-[480px]"
-                    />
-                  </AnimatePresence>
-
-                  {/* صور مصغرة */}
-                  {project.gallery.length > 1 && (
-                    <div className="absolute bottom-4 left-4 flex gap-2">
-                      {project.gallery.map((g, i) => (
-                        <button
-                          key={i}
-                          onClick={() => setImgIdx(i)}
-                          aria-label={`View image ${i + 1}`}
-                          className={cn(
-                            "h-14 w-20 overflow-hidden rounded border-2 transition-all",
-                            imgIdx === i
-                              ? "border-white"
-                              : "border-transparent opacity-55 hover:opacity-100"
-                          )}
-                        >
-                          <img
-                            src={g}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* المعلومات */}
-                <div className="p-7 md:p-10">
-                  <div
-                    className="font-mono text-[10px] uppercase tracking-[0.35em]"
-                    style={{ color: project.accent }}
-                  >
-                    {project.category} — {project.year}
-                  </div>
-
-                  <h3 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-4xl">
-                    {project.name}
-                  </h3>
-                  <p className="mt-2 text-[15px] font-medium text-dim">
-                    {project.tagline}
-                  </p>
-
-                  <div className="mt-6 space-y-4 text-sm leading-relaxed text-dim">
-                    <p className="text-ink/90">{project.description}</p>
-                    <p>{project.details}</p>
-                  </div>
-
-                  {/* التقنيات */}
-                  <div className="mt-7">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.3em] text-dim">
-                      Tech Stack
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {project.techs.map((t) => (
-                        <span
-                          key={t}
-                          className="rounded-full border border-line px-3 py-1.5 font-mono text-[10px] tracking-[0.12em] text-dim"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* الروابط */}
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <Magnetic>
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="glow-primary flex items-center gap-2.5 rounded-full bg-primary px-6 py-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-canvas transition-colors hover:brightness-110"
-                      >
-                        {portfolio.ui.liveDemo}
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    </Magnetic>
-                    <Magnetic>
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-2.5 rounded-full border border-line px-6 py-3.5 font-mono text-[11px] uppercase tracking-[0.18em] text-ink transition-colors hover:border-primary/60 hover:bg-primary/5"
-                      >
-                        {portfolio.ui.sourceCode}
-                        <BrandIcon id="github" className="h-3.5 w-3.5" />
-                      </a>
-                    </Magnetic>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
+        <motion.div layoutId={`project-image-${project.id}`} className="relative aspect-[16/9] overflow-hidden bg-[var(--bg-deep)]">
+          <motion.img
+            key={activeImage}
+            src={activeImage}
+            alt={`${project.name} preview`}
+            loading="lazy"
+            initial={{ opacity: 0.3, scale: 1.04 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: duration * 0.8 }}
+            className="h-full w-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[color-mix(in_srgb,var(--surface)_75%,transparent)] to-transparent" />
+          <div className="absolute bottom-5 left-5 right-5 flex flex-wrap items-end justify-between gap-3 md:bottom-8 md:left-8 md:right-8">
+            <h3 className="font-display text-[clamp(2rem,5vw,4.5rem)] font-semibold leading-none tracking-[-0.06em]">{project.name}</h3>
+            <span className="font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--text-muted)]">{project.role}</span>
           </div>
         </motion.div>
-      )}
-    </AnimatePresence>
+
+        <div className="grid gap-10 p-5 md:p-8 lg:grid-cols-[1.25fr_0.75fr]">
+          <div>
+            <p className="font-display text-[1.25rem] font-medium tracking-tight">{project.subtitle}</p>
+            <p className="mt-5 max-w-2xl text-[0.95rem] leading-relaxed text-[var(--text-muted)]">{project.longDescription}</p>
+
+            <div className="mt-8">
+              <div className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-[var(--text-faint)]">{labels.highlightsLabel}</div>
+              <ul className="mt-4 space-y-3">
+                {project.highlights.map((highlight) => (
+                  <li key={highlight} className="flex items-start gap-3 text-[0.9rem] text-[var(--text-muted)]">
+                    <Icon name="Check" size={15} className="mt-1 shrink-0 text-[var(--primary)]" />
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-9 flex flex-wrap gap-3">
+              <a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-small">
+                <span>{labels.liveLabel}</span>
+                <Icon name="ExternalLink" size={14} />
+              </a>
+              <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-small">
+                <span>{labels.codeLabel}</span>
+                <Icon name="GitBranch" size={14} />
+              </a>
+            </div>
+          </div>
+
+          <div className="space-y-8">
+            <div>
+              <div className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-[var(--text-faint)]">{labels.technologiesLabel}</div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {project.technologies.map((tech) => (
+                  <span key={tech} className="tag" style={{ borderColor: `color-mix(in srgb, ${project.accent} 45%, transparent)` }}>
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="font-mono text-[0.62rem] uppercase tracking-[0.18em] text-[var(--text-faint)]">{labels.galleryLabel}</div>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                {project.gallery.map((image) => (
+                  <button
+                    key={image}
+                    type="button"
+                    onClick={() => setActiveImage(image)}
+                    className={`aspect-[4/3] overflow-hidden rounded-md border transition-all ${activeImage === image ? 'border-[var(--primary)]' : 'border-transparent opacity-65 hover:opacity-100'}`}
+                    aria-label={`${project.name} — ${labels.galleryLabel}`}
+                  >
+                    <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-[var(--border)] pt-5 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--text-faint)]">
+              {project.year} · {project.role}
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }

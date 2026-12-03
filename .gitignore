@@ -1,8 +1,9 @@
-node_modules
-dist
-.DS_Store
-*.local
+node_modules/
+dist/
 .env
 .env.*
-logs
+*.local
+.DS_Store
 npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
